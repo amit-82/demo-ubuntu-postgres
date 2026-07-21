@@ -1,9 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Build stage ----
-FROM alpine:3.23.0 AS builder
-
-RUN apk add --no-cache nodejs npm
+FROM node:20 AS builder
 
 WORKDIR /app
 
@@ -22,28 +20,24 @@ RUN npm run build
 RUN npm prune --omit=dev
 
 # ---- Runtime stage ----
-FROM alpine:3.23.0
-
-RUN apk add --no-cache nodejs
+FROM node:20-slim
 
 ENV NODE_ENV=production \
-    PORT=3011
-
-# Run as an unprivileged user.
-RUN addgroup -S app && adduser -S app -G app
+    PORT=3080
 
 WORKDIR /app
 
 # Copy production deps and the built workspace, preserving the layout the
 # server expects (packages/server/dist -> ../../client/dist).
-COPY --from=builder --chown=app:app /app/node_modules ./node_modules
-COPY --from=builder --chown=app:app /app/package.json ./package.json
-COPY --from=builder --chown=app:app /app/packages/server/package.json ./packages/server/package.json
-COPY --from=builder --chown=app:app /app/packages/server/dist ./packages/server/dist
-COPY --from=builder --chown=app:app /app/packages/client/dist ./packages/client/dist
+COPY --from=builder --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/package.json ./package.json
+COPY --from=builder --chown=node:node /app/packages/server/package.json ./packages/server/package.json
+COPY --from=builder --chown=node:node /app/packages/server/dist ./packages/server/dist
+COPY --from=builder --chown=node:node /app/packages/client/dist ./packages/client/dist
 
-USER app
+# Run as the unprivileged user that ships with the node image.
+USER node
 
-EXPOSE 3011
+EXPOSE 3080
 
 CMD ["node", "packages/server/dist/index.js"]

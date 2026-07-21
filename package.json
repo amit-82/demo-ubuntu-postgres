@@ -13,7 +13,7 @@
     "build": "npm run build -w client && npm run build -w server",
     "start": "npm run start -w server",
     "docker:build": "docker build -t express-vue-app .",
-    "docker:run": "docker run --name express-vue-app-container -p 3011:3011 express-vue-app",
+    "docker:run": "docker run --name express-vue-app-container -p 3080:3080 express-vue-app",
     "docker:stop-remove": "docker stop express-vue-app-container && docker rm express-vue-app-container"
   },
   "devDependencies": {
